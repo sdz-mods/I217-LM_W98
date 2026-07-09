@@ -1,0 +1,76 @@
+; e1000w98.inf - Windows 98 SE install for the ReactOS-derived e1000 NDIS 5 miniport.
+; One binary (e1000w98.sys) covers two Intel gigabit families - Windows matches your
+; card by PCI ID:
+;   - PCH LAN:  I217-LM/V, I218-LM/V   (coreboot Dell Precision M4800 target)
+;   - 8254x:    82540EM / 82543GC      (emulated NIC used for VM testing)
+;
+; The [E1000.reg] NDIS-version keys are what NDIS.VXD reads at LOAD time; without them
+; the device fails with Device Manager "code 2" (see docs/BUILD.md).
+[version]
+Signature   = "$CHICAGO$"
+Class       = Net
+ClassGUID   = {4D36E972-E325-11CE-BFC1-08002BE10318}
+Provider    = %Provider%
+DriverVer   = 07/09/2026,1.2.0.0
+
+[Manufacturer]
+%Mfg% = Intel
+
+[Intel]
+; --- PCH LAN (I217 / I218) ---
+%DEV_153A% = E1000.pch,   PCI\VEN_8086&DEV_153A
+%DEV_153B% = E1000.pch,   PCI\VEN_8086&DEV_153B
+%DEV_155A% = E1000.pch,   PCI\VEN_8086&DEV_155A
+%DEV_1559% = E1000.pch,   PCI\VEN_8086&DEV_1559
+; --- 8254x (discrete / emulated) ---
+%DEV_100E% = E1000.8254x, PCI\VEN_8086&DEV_100E
+%DEV_100A% = E1000.8254x, PCI\VEN_8086&DEV_100A
+%DEV_1004% = E1000.8254x, PCI\VEN_8086&DEV_1004
+
+[E1000.pch]
+AddReg    = E1000.reg, E1000.reg.pch
+CopyFiles = E1000.CopyFiles
+Characteristics = 0x84   ; NCF_PHYSICAL | NCF_HAS_UI
+
+[E1000.8254x]
+AddReg    = E1000.reg, E1000.reg.8254x
+CopyFiles = E1000.CopyFiles
+Characteristics = 0x84
+
+[E1000.CopyFiles]
+e1000w98.sys,,,2
+
+[DestinationDirs]
+E1000.CopyFiles = 11     ; LDID_SYS = C:\WINDOWS\SYSTEM
+
+; Shared registry: the loader keys. NDIS 3.10 is declared here on purpose - the driver
+; still registers NDIS 5.0 at runtime (the mismatch is fine and is what 98 wants).
+[E1000.reg]
+HKR, ,             DevLoader,        0, "*ndis"
+HKR, ,             DeviceVxDs,       0, "e1000w98.sys"
+HKR, ,             Driver,           0, "e1000w98.sys"
+HKR, NDIS,         LogDriverName,    0, "E1000"
+HKR, NDIS,         MajorNdisVersion, 1, 03
+HKR, NDIS,         MinorNdisVersion, 1, 0A
+HKR, Ndi,          Service,          0, "E1000"
+HKR, Ndi\Interfaces, UpperRange,     0, "ndis3"
+HKR, Ndi\Interfaces, LowerRange,     0, "ethernet"
+HKR, Ndi\Interfaces, DefUpper,       0, "ndis3"
+HKR, Ndi\Interfaces, DefLower,       0, "ethernet"
+
+[E1000.reg.pch]
+HKR, Ndi, DeviceID, 0, "PCI\VEN_8086&DEV_153A"
+
+[E1000.reg.8254x]
+HKR, Ndi, DeviceID, 0, "PCI\VEN_8086&DEV_100E"
+
+[Strings]
+Provider = "sdz-mods"
+Mfg      = "Intel"
+DEV_153A = "Intel I217-LM Gigabit Network Connection"
+DEV_153B = "Intel I217-V Gigabit Network Connection"
+DEV_155A = "Intel I218-LM Gigabit Network Connection"
+DEV_1559 = "Intel I218-V Gigabit Network Connection"
+DEV_100E = "Intel 82540EM Gigabit Network Connection"
+DEV_100A = "Intel 82540EM Gigabit Network Connection"
+DEV_1004 = "Intel 82543GC Gigabit Network Connection"
