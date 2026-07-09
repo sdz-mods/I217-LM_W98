@@ -1,0 +1,8 @@
+# build outputs
+*.obj
+*.sys
+*.exe
+*.pdb
+*.ilk
+*.pch
+*.res
